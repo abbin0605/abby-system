@@ -239,17 +239,68 @@
     return a > o.entry ? 0 : (o.entry - a) / speed(o);
   }
 
+  // 某个时间点上图标的位置和透明度
+  function stateAt(o, t) {
+    const w = speed(o);
+    if (o.none) return { a: o.a, op: 0 };
+    if (o.full) return { a: o.a - w * t, op: 1 };
+    const span = (o.entry - o.exit) / w;          // 走完能看到的那一段要多久
+    const T = span + GAP;
+    const tt = ((t % T) + T) % T;
+    // 进来和出去时各用 FADE 秒淡入淡出，中间的空白时间完全隐藏
+    const op = tt >= span ? 0 : Math.min(1, tt / FADE, (span - tt) / FADE);
+    return { a: tt < span ? o.entry - w * tt : o.entry, op: op };
+  }
+  function centre(o, a) {
+    return { x: SUN.x + o.r * Math.cos(a * DEG), y: SUN.y + o.r * Math.sin(a * DEG) };
+  }
+  // 两个图标（看得见的时候）是否会碰到：把每个图标看成一个圆（含悬停放大），再留一点空隙
+  const PAD = 10;
+  function rad(o) { return Math.hypot(o.w, o.h) / 2 * 1.05 + PAD / 2; }
+  function dist(o, so, q, sq) {
+    const p = centre(o, so.a), r = centre(q, sq.a);
+    return Math.hypot(p.x - r.x, p.y - r.y);
+  }
+  function hit(o, so, q, sq) {
+    if (so.op <= 0 || sq.op <= 0) return false;
+    return dist(o, so, q, sq) < rad(o) + rad(q);
+  }
+
+  // 往前走 dt 秒。快要追上别的图标时就先停一下，等前面那个走开再继续，所以永远不会重叠。
+  // 同心圆轨道上，前面那个往前走总是在拉开距离，所以不会互相卡住。
+  function step(dt) {
+    ORBITS.forEach(function (o) {
+      o.fin = Math.min(1, (o.fin == null ? 1 : o.fin) + dt / FADE);   // 中途淡入用
+      if (o.hover || o.none) return;
+      const next = stateAt(o, o.t + dt);
+      const ok = ORBITS.every(function (q) {
+        if (q === o) return true;
+        if (!hit(o, next, q, q.s)) return true;
+        // 已经看得见、而且这一步是在离开对方（比如窗口大小刚变时挨着了），就让它走
+        return o.s.op > 0 && dist(o, next, q, q.s) >= dist(o, o.s, q, q.s);
+      });
+      if (ok) { o.t += dt; o.s = next; return; }
+      // 还藏着、但入口被别的图标挡住了：不要一直等，沿着轨道往前找一个空的位置直接淡入
+      if (o.s.op <= 0 && !o.full) {
+        const span = (o.entry - o.exit) / speed(o);
+        const T = span + GAP;
+        const base = o.t - (((o.t % T) + T) % T) + T;   // 下一次从入口出发的时间
+        for (let k = 0.5; k < span - 2 * FADE; k += 0.5) {
+          const s = stateAt(o, base + k);
+          s.op = 1;
+          const free = ORBITS.every(function (q) { return q === o || !hit(o, s, q, q.s); });
+          if (free) { o.t = base + k; o.s = stateAt(o, o.t); o.fin = 0; return; }
+        }
+      }
+    });
+  }
+
   function draw() {
     ORBITS.forEach(function (o) {
-      const w = speed(o);
-      if (o.none) { o.el.style.opacity = 0; o.el.style.pointerEvents = "none"; return; }
-      if (o.full) { place(o, o.a - w * o.t); o.el.style.opacity = ""; o.el.style.pointerEvents = ""; return; }
-      const span = (o.entry - o.exit) / w;          // 走完能看到的那一段要多久
-      const T = span + GAP;
-      const tt = ((o.t % T) + T) % T;
-      place(o, tt < span ? o.entry - w * tt : o.entry);
-      // 进来和出去时各用 FADE 秒淡入淡出，中间的空白时间完全隐藏
-      const op = tt >= span ? 0 : Math.min(1, tt / FADE, (span - tt) / FADE);
+      const s = o.s;
+      place(o, s.a);
+      if (o.full) { o.el.style.opacity = ""; o.el.style.pointerEvents = ""; return; }
+      const op = s.op * (o.fin == null ? 1 : o.fin);
       o.el.style.opacity = op;
       o.el.style.pointerEvents = op < 0.5 ? "none" : "";
     });
@@ -258,18 +309,24 @@
   let started = false, last = 0;
   function tick(now) {
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
-    ORBITS.forEach(function (o) { if (!o.hover) o.t += dt; });
+    step(dt);
     draw();
     requestAnimationFrame(tick);
   }
+  function refresh() {
+    computeArcs();
+    ORBITS.forEach(function (o) { o.s = stateAt(o, o.t); });
+    draw();
+  }
+  window.__orbit = { step: step, ORBITS: ORBITS, hit: hit };   // 方便测试
   // 图片加载完才知道图标的高度，所以等页面加载完再开始
   function start() {
     if (started) return; started = true;
     computeArcs();
     ORBITS.forEach(function (o) { o.t = startTime(o); });
-    draw();
+    refresh();
     document.getElementById("stage").classList.add("ready");
-    window.addEventListener("resize", function () { computeArcs(); draw(); });
+    window.addEventListener("resize", refresh);
     if (!reduceMotion) { last = performance.now(); requestAnimationFrame(tick); }
   }
   if (document.readyState === "complete") start(); else window.addEventListener("load", start);

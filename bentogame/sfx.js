@@ -94,10 +94,19 @@
     },
     /* 压子停到盆上方 */
     park: function (t) { noise(t, 0.12, 'bandpass', 900, 0.8, 0.12, 0.04, 1800); },
-    /* 压一下土豆：“噗嗤” */
+    /* 压一下土豆：软软黏黏的“咕叽”，带一点碎碎的颗粒感，没有弹跳的“咚” */
     mash: function (t) {
-      tone(t, 'sine', 120, 60, 0.18, 0.55, 0.004);
-      noise(t, 0.22, 'lowpass', 1600, 3, 0.45, 0.01, 200);
+      /* 被压扁时挤出来的湿润声：几下很短的、往下滑的低通噪声 */
+      for (var i = 0; i < 5; i++) {
+        var ti = t + i * 0.045 + Math.random() * 0.02;
+        noise(ti, 0.07 + Math.random() * 0.04, 'bandpass', 500 + Math.random() * 500, 6, 0.22 + Math.random() * 0.12, 0.008, 180 + Math.random() * 80);
+      }
+      /* 整体的“噗嗤”：从中频慢慢变闷 */
+      noise(t, 0.32, 'lowpass', 1300, 2, 0.28, 0.03, 220);
+      /* 碎碎的土豆颗粒 */
+      for (var j = 0; j < 9; j++) {
+        noise(t + 0.03 + Math.random() * 0.25, 0.015, 'bandpass', 1800 + Math.random() * 1600, 3, 0.05 + Math.random() * 0.05, 0.002);
+      }
     },
     /* 土豆泥压好了 */
     mashed: function (t) {
