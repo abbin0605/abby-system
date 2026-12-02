@@ -389,7 +389,8 @@
       var t = el('div', 'tub', host);
       t.dataset.k = k;
       place(t, 150 + (i % 2) * 310, 220 + Math.floor(i / 2) * 300);
-      t.innerHTML = cupSVG(SAUCES[k].color);
+      /* 撕开后的酱料盒：外形就是 Abby 画的酱料包轮廓，里面是有光泽的浓酱（img/cup_*.png） */
+      t.innerHTML = '<img class="cup" src="img/cup_' + k + '.png" alt="">';
       var lid = el('img', 'lid', t);
       lid.src = 'img/sauce_' + k + '.png';
       /* 弯曲的箭头：从盖子右下往左上撕 */
