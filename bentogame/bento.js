@@ -633,7 +633,7 @@
   var POT_POS = [[249, 347], [313, 689], [322, 942], [323, 1113], [329, 496], [407, 307], [451, 722], [483, 959],
                  [500, 1160], [517, 526], [607, 671], [613, 1067], [619, 883], [626, 329], [677, 508], [731, 1004], [751, 744]];
   var MASHERS = ['tiktok', 'openai', 'x', 'youtube'];
-  var MASHER_DY = { youtube: 27 };
+  var MASHER_DY = { openai: 7, x: 1, youtube: 28 };   // 让四个手柄的圆钮中心在同一条水平线上
   var s4Built = false;
   builders[4] = function () {
     if (s4Built) return;
@@ -660,7 +660,7 @@
       var m = el('img', 'masher', mh);
       m.src = 'img/masher_' + k + '.png';
       m.dataset.k = k;
-      /* youtube 那个压子比较扁，往下挪一点，让四个手柄排成一条直线 */
+      /* 每个压子的图形高低不同，按圆钮位置微调，让四个手柄排成一条直线 */
       var my = 1180 + (MASHER_DY[k] || 0);
       place(m, 1570 + i * 190, my, 170);
       m.dataset.x = 1570 + i * 190; m.dataset.y = my;
