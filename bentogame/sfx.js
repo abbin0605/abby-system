@@ -3,8 +3,8 @@
  * 用法：SFX.play('tear') 等。声音都很短、很轻。
  * 浏览器规定要等用户第一次点击之后才能出声，所以在第一次按下时才建立音频。 */
 (function () {
-  var ctx = null, master = null, noiseBuf = null;
-  var VOLUME = 0.38;
+  var ctx = null, master = null, noiseBuf = null, bus = null;
+  var VOLUME = 0.6;   // 总音量（之前 0.38，在笔记本上偏小）
 
   function init() {
     if (ctx) return true;
@@ -30,7 +30,7 @@
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(peak, t + attack);
     g.gain.exponentialRampToValueAtTime(0.0001, t + attack + decay);
-    g.connect(master);
+    g.connect(bus || master);
     return g;
   }
   function noise(t, dur, filterType, freq, q, peak, attack, freqEnd) {
@@ -111,10 +111,12 @@
       noise(t, 0.03, 'bandpass', 2200, 1.2, 0.22, 0.001);
       noise(t + 0.12, 0.02, 'bandpass', 2600, 2, 0.08, 0.001);   // 抬起时和纸分开
     },
-    /* 土豆放进盆里：沉沉的、闷闷的一声“噗”，没有金属声 */
+    /* 土豆放进盆里：沉沉的、闷闷的一声“噗”，没有金属声。
+     * 笔记本喇叭放不出很低的低音，所以闷声主要放在 300–700Hz，小喇叭也听得到 */
     potato: function (t) {
-      noise(t, 0.07, 'lowpass', 300, 0.9, 0.55, 0.003, 160);
-      noise(t, 0.025, 'bandpass', 700, 1.2, 0.1, 0.002);
+      noise(t, 0.09, 'lowpass', 650, 1.2, 0.9, 0.003, 260);
+      noise(t, 0.07, 'bandpass', 420, 1.8, 0.7, 0.003, 300);
+      noise(t, 0.03, 'bandpass', 1000, 1.2, 0.18, 0.002);
     },
     /* 压子停到盆上方 */
     park: function (t) { noise(t, 0.12, 'bandpass', 900, 0.8, 0.12, 0.04, 1800); },
@@ -164,11 +166,18 @@
     }
   };
 
+  /* 每个声音单独的音量倍数：窄带滤波会让声音变得很小，这里按实测把它们拉到差不多的响度 */
+  var LEVEL = { pick: 7.3, box: 8.3, sauce: 7.1, tear: 2.9, dip: 12.5, stamp: 6.2, potato: 5, park: 10.0, mash: 8.3, mashed: 6.2, scoop: 8.3, done: 2.1, nope: 14, next: 7.3, shutter: 1.8 };
+
   window.SFX = {
     play: function (name) {
       if (!SOUNDS[name] || !init()) return;
       if (ctx.state === 'suspended') ctx.resume();
+      bus = ctx.createGain();
+      bus.gain.value = LEVEL[name] || 1;
+      bus.connect(master);
       try { SOUNDS[name](ctx.currentTime + 0.005); } catch (e) {}
+      bus = null;
     }
   };
 })();
