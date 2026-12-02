@@ -105,7 +105,7 @@
     clearTimeout(toastT);
     toastT = setTimeout(function () { t.classList.remove('on'); }, 1800);
   }
-  function shake(e) { e.classList.remove('shake'); void e.offsetWidth; e.classList.add('shake'); }
+  function shake(e) { if (window.SFX) SFX.play('nope'); e.classList.remove('shake'); void e.offsetWidth; e.classList.add('shake'); }
 
   /* ---------- 通用拖拽 ----------
    * opts.onDrop(point, el) 返回 true 表示已被接住；否则按 opts.snapBack 决定是否回到原处
@@ -120,6 +120,7 @@
       var x0 = parseFloat(e.style.left) || 0, y0 = parseFloat(e.style.top) || 0;
       var moved = false;
       e.classList.add('dragging');
+      if (window.SFX) SFX.play('pick');
       if (opts.onStart) opts.onStart(e);
       function mv(evm) {
         var p = toStage(evm.clientX, evm.clientY);
@@ -261,7 +262,7 @@
     else if (cur === 3) showNext(state.nuggetsInTray > 0);
     else showNext(false);
   }
-  nextBtn.addEventListener('click', function () { if (cur < 4) go(cur + 1, 'fwd'); });
+  nextBtn.addEventListener('click', function () { if (window.SFX) SFX.play('next'); if (cur < 4) go(cur + 1, 'fwd'); });
 
   /* ======================================================
    *  0. 展厅
@@ -315,6 +316,7 @@
     flyTo(e, 960, TRAY_Y, 500, function () {
       e.remove();
       state.box = true;
+      if (window.SFX) SFX.play('box'); 
       $('boxGuide').style.display = 'none';
       tray.classList.add('on');
       updateNext();
@@ -363,6 +365,7 @@
     var tr = rectOf(tray), slot = SAUCE_SLOTS[state.sauces.length - 1];
     flyTo(e, tr.x + tr.w * slot[0] / 100, tr.y + tr.h * slot[1] / 100, tr.w * 0.15, function () {
       e.remove();
+      if (window.SFX) SFX.play('sauce'); 
       trayAdd('<img src="img/sauce_' + k + '.png" style="width:100%;display:block">', slot[0], slot[1], 15, (state.sauces.length % 2 ? -6 : 5)).dataset.sauce = k;
       refreshCounts();
       updateNext();
@@ -414,6 +417,7 @@
       function finish() {
         cleanup();
         state.opened[k] = true;
+        if (window.SFX) SFX.play('tear'); 
         lid.classList.add('gone');
         lid.style.transform = 'translate(-160px,-90px) rotate(-80deg)';
         tip.style.display = 'none';
@@ -501,6 +505,7 @@
             if (cs.indexOf(SAUCES[k].color) === -1) cs.push(SAUCES[k].color);
             e.dataset.coat = JSON.stringify(cs);
             drawNug(e._cv, e._img, cs);
+            if (window.SFX) SFX.play('dip'); 
             /* 蘸完稍微弹一下 */
             e.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.15)' }, { transform: 'scale(1)' }], { duration: 300 });
             return true;
@@ -610,6 +615,7 @@
     /* 往下按（印） → 抬起 → 回到原位，酱用掉了 */
     var a = e.animate([{ transform: 'translateY(0) scale(1)' }, { transform: 'translateY(40px) scale(.9)' }, { transform: 'translateY(0) scale(1)' }], { duration: 320 });
     setTimeout(function () {
+      if (window.SFX) SFX.play('stamp'); 
       stampCanvas(NUG_TYPE[idx], colors, idx + state.nuggetsInTray, function (cv) {
         var ti = trayAdd('', slot[0], slot[1], STAMP_W, 0);
         cv.style.width = '100%'; cv.style.display = 'block';
@@ -698,6 +704,7 @@
       img.style.left = bx + 'px'; img.style.top = by + 'px';
       e.remove();
       state.potsInBowl++;
+      if (window.SFX) SFX.play('potato'); 
       refreshCounts();
       if (state.potsInBowl === 1) toast(TT('pickMasher'));
     });
@@ -721,6 +728,7 @@
     m.style.top = (br.y + br.h / 2 - 230) + 'px';
     m.style.zIndex = 40;
     m.dataset.parked = '1';
+    if (window.SFX) SFX.play('park'); 
     setTimeout(function () { m.style.transition = ''; m.classList.add('ready'); }, 260);
     toast(TT('pickMasher'));
   }
@@ -731,6 +739,7 @@
     m.classList.remove('ready');
     m.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(150px) scale(.92)' }, { transform: 'translateY(0)' }], { duration: 360 });
     setTimeout(function () {
+      if (window.SFX) SFX.play('mash'); 
       state.presses++;
       var k = Math.min(state.presses / 3, 1);
       $('bowlIn').querySelectorAll('img.p').forEach(function (p, i) {
@@ -746,6 +755,7 @@
   }
   function finishMash() {
     state.mashed = true;
+    setTimeout(function () { if (window.SFX) SFX.play('mashed'); }, 120);
     var mi = $('mashInBowl');
     mi.innerHTML = MASH_IMG;
     mi.classList.add('on');
@@ -758,6 +768,7 @@
     var mi = $('mashInBowl');
     mi.classList.remove('on');
     trayAdd(MASH_IMG, 61, 40, 18, 0);
+    if (window.SFX) SFX.play('scoop'); 
     setTimeout(finishGame, 600);
   }
 
@@ -767,6 +778,7 @@
   function finishGame() {
     clearTimeout(toastT); $('toast').classList.remove('on');
     go(5, 'fwd');
+    if (window.SFX) SFX.play('done'); 
     tray.classList.add('on');
     place(tray, 560, 330, 1300);
     tray.style.height = (1300 * 404 / 500) + 'px';
@@ -787,6 +799,7 @@
     var btn = this;
     if (btn.disabled || !window.html2canvas) return;
     btn.disabled = true;
+    if (window.SFX) SFX.play('shutter'); 
     window.html2canvas(stage, {
       backgroundColor: '#ffffff', scale: 1, useCORS: true, logging: false,
       width: 2420, height: 1668, windowWidth: 2420, windowHeight: 1668, x: 0, y: 0, scrollX: 0, scrollY: 0,
