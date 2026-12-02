@@ -1,0 +1,262 @@
+/* ============ BENTO 便当游戏 样式 ============
+   舞台按设计稿 2420 x 1668（与手绘桌面图同尺寸）等比缩放，完整显示在屏幕中央。
+   所有位置都用设计稿像素写，JS 负责整体缩放。 */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #ffffff; }
+body {
+  font-family: "PingFang SC", "Hiragino Sans", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  color: #4a3f3d;
+  -webkit-user-select: none; user-select: none;
+}
+
+#stage {
+  position: absolute; left: 50%; top: 50%;
+  width: 2420px; height: 1668px;
+  transform-origin: center center;
+  overflow: hidden;
+}
+body.nav-anim #stage { transition: transform .10s ease, opacity .10s ease; }
+
+/* ---------- 场景 ---------- */
+.scene {
+  position: absolute; left: 0; top: 0; width: 2420px; height: 1668px;
+  display: none;
+}
+.scene.on { display: block; }
+.scene.mat { background: url("img/mat.jpg") 0 0 / 100% 100% no-repeat; }
+.scene.anim-in  { animation: sceneIn .28s ease backwards; }
+@keyframes sceneIn { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
+
+img { -webkit-user-drag: none; user-select: none; }
+.abs { position: absolute; }
+.drag { cursor: grab; touch-action: none; }
+.drag:active, .dragging { cursor: grabbing; }
+.dragging { z-index: 40 !important; filter: drop-shadow(0 18px 18px rgba(60, 50, 60, .25)); }
+.hoverable { transition: transform .2s ease; }
+.hoverable:hover { transform: scale(1.06); }
+
+/* ---------- 0. 展厅 ---------- */
+#s0 { background: #f3f2ef; }
+#s0 .floor { position: absolute; left: 0; right: 0; top: 1330px; bottom: 0; background: #2b2b2d; }
+#s0 .floor::after { /* 地面反光 */
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 140px;
+  background: linear-gradient(#3a3a3d, #2b2b2d);
+}
+#s0 .pipe { position: absolute; top: 0; width: 14px; height: 1330px; background: #e7e6e3; border-left: 2px solid #dcdad6; }
+#s0 .ceiling { position: absolute; left: 0; right: 0; top: 0; height: 330px; background: #efeeeb; border-bottom: 3px solid #e2e0dc; }
+#s0 svg.tables { position: absolute; left: 0; top: 0; width: 2420px; height: 1668px; pointer-events: none; }
+.poster {
+  position: absolute; display: block; cursor: zoom-in;
+  box-shadow: 0 6px 18px rgba(0,0,0,.16);
+  transition: transform .25s ease, box-shadow .25s ease;
+}
+.poster img { display: block; width: 100%; height: auto; }
+.poster:hover { transform: scale(1.05); box-shadow: 0 14px 30px rgba(0,0,0,.22); z-index: 5; }
+
+.hand {
+  position: absolute; font-size: 54px; color: #f0675f; font-weight: 600; letter-spacing: 2px;
+  pointer-events: none; white-space: nowrap;
+}
+.pulse { animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .45; } }
+.mini { position: absolute; pointer-events: none; }
+
+/* ---------- 说明卡：手绘边框（JS 画的抖动线条）+ 手写字体 ---------- */
+.card {
+  position: absolute; left: 150px; bottom: 140px; width: 620px;
+  padding: 38px 46px 40px;
+  transform: rotate(-1.5deg);
+  font-size: 40px; line-height: 1.55; color: #5a4f4c;
+  font-family: var(--hand);
+}
+.card > svg.sketch { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; z-index: -1; pointer-events: none; }
+.card { isolation: isolate; }
+.card b { display: block; font-size: 34px; letter-spacing: 6px; color: #9a8f8b; margin-bottom: 10px; font-weight: 400; }
+.card .count { margin-top: 12px; font-size: 36px; color: #c86a55; }
+
+/* 手写字体：日语用 Yomogi，中文用 Long Cang（都来自 Google Fonts，联网时加载） */
+:root { --hand: "Yomogi", "Klee One", "Hiragino Maru Gothic ProN", cursive; }
+html[lang="zh-CN"] { --hand: "Long Cang", "Yomogi", "Kaiti SC", "STKaiti", cursive; }
+.hand, #next span, #toast, #doneText, #doneSub, .btns button, .step, #info .txt { font-family: var(--hand); }
+.hand { font-weight: 400; }
+#next span { font-weight: 400; font-size: 46px; }
+#doneText { font-weight: 400; }
+#toast { font-size: 42px; }
+
+/* ---------- 底部的餐盘（跨桌子保留） ---------- */
+#tray {
+  position: absolute; left: 960px; top: 1170px; width: 500px; height: 404px;
+  z-index: 20; display: none;
+  transition: left .55s ease, top .55s ease, width .55s ease, height .55s ease;
+}
+#tray.on { display: block; }
+#tray > img.boxbg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+#tray .ti { position: absolute; pointer-events: none; }
+#tray.hot { filter: drop-shadow(0 0 22px rgba(240, 103, 95, .55)); }
+#tray.bump { animation: bump .35s ease; }
+@keyframes bump { 0% { transform: scale(1); } 40% { transform: scale(1.06); } 100% { transform: scale(1); } }
+
+/* 桌子一：餐盒该放的位置 = 闪烁的餐盒 outline */
+#boxGuide { position: absolute; left: 960px; top: 1170px; width: 500px; height: 404px; z-index: 5; pointer-events: none; animation: blink 1.1s ease-in-out infinite; }
+#boxGuide.hot { animation: none; opacity: 1; }
+@keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: .12; } }
+
+/* 下一张桌子的提示图标（手绘圆圈 + 箭头），放在餐盘旁边 */
+#next {
+  position: absolute; left: 1520px; top: 1300px; width: 330px; height: 150px;
+  z-index: 25; cursor: pointer; display: none; align-items: center; gap: 18px;
+}
+#next.on { display: flex; animation: nudge 1.4s ease-in-out infinite; }
+#next svg { width: 150px; height: 150px; flex: none; }
+#next:hover svg { transform: scale(1.08); }
+@keyframes nudge { 0%,100% { transform: translateX(0); } 50% { transform: translateX(14px); } }
+
+/* 顶部提示 / toast */
+#toast {
+  position: absolute; left: 50%; top: 130px; transform: translateX(-50%) translateY(-20px);
+  background: rgba(74, 63, 61, .9); color: #fff; font-size: 38px; padding: 20px 44px;
+  border-radius: 60px; z-index: 60; opacity: 0; pointer-events: none;
+  transition: opacity .25s ease, transform .25s ease; white-space: nowrap;
+}
+#toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+.step {
+  position: absolute; right: 150px; top: 120px; font-size: 34px; letter-spacing: 6px; color: #8ea2bb; z-index: 30;
+}
+.shake { animation: shake .4s ease; }
+@keyframes shake { 0%,100% { translate: 0 0; } 20% { translate: -14px 0; } 40% { translate: 12px 0; } 60% { translate: -8px 0; } 80% { translate: 5px 0; } }
+
+/* ---------- 2. 调料包 ---------- */
+.sauce { position: absolute; width: 200px; }
+.sauce img { display: block; width: 100%; }
+
+/* ---------- 3. 撕调料 + 鸡块 ---------- */
+.tub { position: absolute; width: 270px; height: 200px; }
+.tub svg.cup { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.tub .lid { position: absolute; left: -2px; top: -2px; width: 274px; transform-origin: 0% 0%; touch-action: none; cursor: grab; }
+.tub .lid.gone { transition: transform .45s ease, opacity .45s ease; opacity: 0; pointer-events: none; }
+.tub .peel { position: absolute; left: 150px; top: 50px; width: 150px; pointer-events: none; z-index: 3; animation: peelHint 1.4s ease-in-out infinite; transition: opacity .2s ease; }
+.tub .peel svg { display: block; width: 100%; }
+@keyframes peelHint { 0%,100% { translate: 0 0; } 50% { translate: -10px -8px; } }
+.tub.hot svg.cup { filter: drop-shadow(0 0 16px rgba(240,103,95,.7)); }
+
+/* ---------- 4. 土豆泥 ---------- */
+#bowl { position: absolute; left: 1308px; top: 408px; width: 699px; }
+#bowl > img { display: block; width: 100%; }
+#bowl.hot > img { filter: drop-shadow(0 0 20px rgba(240,103,95,.6)); }
+#bowlIn { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+#bowlIn img.p { position: absolute; transition: transform .25s ease, opacity .4s ease; }
+#mashInBowl { position: absolute; left: 175px; top: 150px; width: 350px; opacity: 0; transition: opacity .6s ease; pointer-events: none; }
+#mashInBowl.on { opacity: 1; pointer-events: auto; }
+.potato { position: absolute; }
+.masher { position: absolute; transition: transform .25s ease; }
+.masher.pressing { transition: transform .12s ease; }
+
+/* ---------- 5. 完成 ---------- */
+#doneText {
+  position: absolute; left: 0; right: 0; top: 110px; text-align: center; z-index: 30;
+  font-size: 76px; letter-spacing: 14px; color: #3a3434; font-weight: 600;
+}
+#doneSub { position: absolute; left: 0; right: 0; top: 225px; text-align: center; font-size: 36px; color: #7d93ad; letter-spacing: 4px; z-index: 30; }
+.btns { position: absolute; left: 0; right: 0; bottom: 110px; display: flex; justify-content: center; gap: 40px; z-index: 30; }
+.btns button {
+  font: inherit; font-size: 38px; padding: 22px 54px; border-radius: 60px; cursor: pointer;
+  border: 4px solid #6e6160; background: #fff; color: #4a3f3d; transition: transform .2s ease;
+}
+.btns button:hover { transform: scale(1.06); }
+.btns button.main { background: #f0675f; border-color: #f0675f; color: #fff; }
+
+/* ---------- 展厅热区 ---------- */
+.hallbg { position: absolute; left: 0; top: 0; width: 2420px; height: 1668px; }
+/* 热区里放一块同位置的展厅图，鼠标移上去这块图会放大，暗示可以点击 */
+#s0 .hot { position: absolute; display: block; cursor: pointer; -webkit-tap-highlight-color: transparent; outline: none; transition: scale .25s ease; }
+#s0 .hot img { display: block; width: 100%; height: 100%; }
+#s0 .hot:hover { scale: 1.1; z-index: 3; }
+
+/* ---------- 作品说明页：左边海报，右边文字（日 / 中） ---------- */
+#info {
+  position: fixed; inset: 0; z-index: 45; display: none;
+  background: #ffffff; overflow-y: auto;
+}
+#info.on { display: block; animation: fade .2s ease; }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+#info .inner {
+  min-height: 100%; display: flex; align-items: center; gap: 6vw;
+  max-width: 1560px; margin: 0 auto; padding: 90px 6vw 60px;
+}
+#info .pic { flex: 0 0 38%; display: flex; justify-content: center; position: sticky; top: 90px; align-self: flex-start; }
+#info .pic img { max-width: 100%; max-height: calc(100vh - 150px); }
+#info .txt { flex: 1; color: #111; }
+#info h2 { font-size: 64px; line-height: 1.2; font-weight: 400; letter-spacing: 2px; margin-bottom: 14px; }
+#info .sub { font-size: 24px; line-height: 1.5; margin-bottom: 40px; }
+#info .box { position: relative; isolation: isolate; padding: 34px 38px; }
+#info .body { font-size: 18px; line-height: 1.9; text-align: justify; }
+#info .body p + p { margin-top: 1em; }
+html[lang="zh-CN"] #info .body { font-size: 21px; }
+@media (max-width: 820px) {
+  #info .inner { flex-direction: column; gap: 28px; padding: 80px 20px 40px; }
+  #info .pic { position: static; flex: none; }
+  #info .pic img { max-height: 60vh; }
+  #info h2 { font-size: 40px; }
+}
+
+/* ---------- 左上角：返回键 + 语言切换（与 ANXIEPPY 一致） ---------- */
+#langbar { position: fixed; left: 16px; top: 16px; z-index: 50; display: flex; align-items: center; gap: 10px; }
+#backbtn {
+  width: 44px; height: 44px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; line-height: 1; color: #a2543f;
+  background: rgba(255, 255, 255, .85); box-shadow: 0 1px 6px rgba(0, 0, 0, .18);
+  cursor: pointer; transition: transform .2s ease; text-decoration: none;
+}
+#backbtn:hover { transform: scale(1.12); }
+#langcycle { border: none; background: none; padding: 0; width: 48px; height: 48px; cursor: pointer; transition: transform .2s ease; }
+#langcycle img { display: block; width: 100%; height: 100%; object-fit: contain; }
+#langcycle:hover { transform: scale(1.15); }
+
+/* 鸡块（画布：原图 + 蘸上的调料颜色） */
+.nug { position: absolute; }
+.nug canvas, #tray .ti canvas { display: block; width: 100%; height: auto; }
+
+/* 页面切换（与主页 / ANXIEPPY 相同的缩放过渡） */
+body.nav-out-fwd  #stage { opacity: 0; }
+body.nav-out-back #stage { opacity: 0; }
+
+/* 手绘风：提示条、按钮（边框由 JS 画） */
+#toast { background: none; color: #5a4f4c; border-radius: 0; isolation: isolate; padding: 22px 48px; }
+.btns button { position: relative; isolation: isolate; border: none; background: none; font-size: 44px; padding: 20px 58px; font-family: var(--hand); }
+.btns button.main { background: none; color: #fff; }
+.card { isolation: isolate; }
+
+/* 可以拿 / 点的东西：鼠标移上去放大一点 */
+.sauce, .nug, .potato, .masher, #boxStack .hoverable, #mashInBowl, .tub .lid { transition: scale .2s ease; }
+.sauce:hover, .nug:hover, .potato:hover, .masher:hover, #boxStack .hoverable:hover, .tub .lid:hover { scale: 1.12; }
+#mashInBowl.on:hover { scale: 1.08; }
+.dragging { scale: 1.12; }
+#boxStack .hoverable:hover { transform: none; }
+/* 停在餐盒 / 盆正上方、等着点的鸡块和压子：轻轻上下浮动 */
+.nug.ready, .masher.ready { animation: hover 1s ease-in-out infinite; filter: drop-shadow(0 22px 14px rgba(60,50,60,.28)); cursor: pointer; }
+@keyframes hover { 0%,100% { translate: 0 0; } 50% { translate: 0 -12px; } }
+
+/* 展厅：单独导出的便当盒，hover 时整张图等比放大（不变形） */
+#startStack { position: absolute; display: block; cursor: pointer; outline: none; transition: scale .25s ease; }
+#startStack img { display: block; width: 100%; height: 100%; }
+#startStack:hover { scale: 1.15; }
+/* 墙上说明卡：只有文字，没有图 */
+#info.textonly .pic { display: none; }
+#info.textonly .inner { max-width: 1100px; }
+#info .sub:empty { display: none; }
+#s0 .hot[data-info="about"]:hover { scale: 1.35; }
+
+/* 桌子三、四：说明卡往下放，不和鸡块 / 土豆 / 餐盒重叠 */
+#s3 .card, #s4 .card { bottom: 115px; }
+/* 墙上小标签的页面：普通字体，不要手绘框 */
+#info.textonly .txt { font-family: "Hiragino Sans", "PingFang SC", "Noto Sans JP", "Noto Sans SC", "Helvetica Neue", sans-serif; color: #222; }
+#info.textonly h2 { font-size: 30px; line-height: 1.5; font-weight: 600; letter-spacing: 1px; margin-bottom: 28px; }
+#info.textonly .box { padding: 0; }
+#info.textonly .body { font-size: 16px; line-height: 2; }
+/* 说明卡：卡里所有文字一样大，三种语言看起来也一样大（以英语为准） */
+.card, .card b, .card .count { font-size: 36px; }
+.card b { font-family: "Yomogi", cursive; letter-spacing: 4px; }
+html[lang="ja"] .card, html[lang="ja"] .card .count { font-size: 33px; }
+html[lang="zh-CN"] .card, html[lang="zh-CN"] .card .count { font-size: 35px; }
+html[lang="ja"] .card b, html[lang="zh-CN"] .card b { font-size: 36px; }

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BENTO — 配餐游戏</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Yomogi&family=Long+Cang&display=swap">
+<link rel="stylesheet" href="bento.css">
+<script src="texts.js" defer></script>
+<script src="bento.js" defer></script>
+</head>
+<body data-home="../index.html">
+
+<div id="stage">
+
+  <!-- ========== 0. 展厅（手绘展厅图）：点海报 / 说明卡看作品说明，点餐盒开始游戏 ========== -->
+  <section class="scene" id="s0">
+    <img class="hallbg" src="img/hall.jpg" alt="BENTO 展示室">
+    <a class="hot" data-info="poster1" title="結論だけ受ける" style="left:583px; top:466px; width:303px; height:420px"><img src="img/hot_poster1.png" alt=""></a>
+    <a class="hot" data-info="poster2" title="許可された多様性" style="left:1154px; top:500px; width:421px; height:299px"><img src="img/hot_poster2.png" alt=""></a>
+    <a class="hot" data-info="poster3" title="違いは均された" style="left:1776px; top:443px; width:308px; height:426px"><img src="img/hot_poster3.png" alt=""></a>
+    <a class="hot" data-info="about" title="作品説明 / 作品说明" style="left:224px; top:778px; width:49px; height:55px"><img src="img/hot_about.png" alt=""></a>
+    <a id="startStack" title="START" style="left:158px; top:925px; width:142px; height:142px"><img src="img/hall_box.png" alt="お弁当箱"></a>
+  </section>
+
+  <!-- ========== 1. 桌子一：拿餐盒 ========== -->
+  <section class="scene mat" id="s1">
+    <div class="step">TABLE 1 / 4</div>
+    <div id="boxStack" class="abs" style="left:960px; top:250px; width:500px; height:500px"></div>
+    <svg id="boxGuide" viewBox="0 0 500 404"><path d="M60 8 C 180 4, 330 6, 440 8 C 480 9, 493 28, 492 66 C 490 160, 493 260, 491 340 C 490 380, 476 396, 438 396 C 320 398, 180 397, 62 396 C 24 395, 9 380, 9 342 C 7 250, 10 150, 9 64 C 9 26, 24 9, 60 8 Z" fill="none" stroke="#7c6869" stroke-width="7" stroke-dasharray="26 18" stroke-linecap="round"/></svg>
+    <div class="card"><b>INSTRUCTION</b><span data-i18n="card1"></span></div>
+  </section>
+
+  <!-- ========== 2. 桌子二：选调料包 ========== -->
+  <section class="scene mat" id="s2">
+    <div class="step">TABLE 2 / 4</div>
+    <div id="pile" class="abs" style="left:0; top:0; width:2420px; height:1668px"></div>
+    <div class="card"><b>INSTRUCTION</b><span data-i18n="card2"></span>
+      <div class="count" id="sauceCount"></div></div>
+  </section>
+
+  <!-- ========== 3. 桌子三：撕开调料 + 鸡块上色 ========== -->
+  <section class="scene mat" id="s3">
+    <div class="step">TABLE 3 / 4</div>
+    <div id="tubs"></div>
+    <div id="nuggets"></div>
+    <div class="card" style="width:560px"><b>INSTRUCTION</b><span data-i18n="card3"></span>
+      <div class="count" id="nugCount"></div></div>
+  </section>
+
+  <!-- ========== 4. 桌子四：土豆泥 ========== -->
+  <section class="scene mat" id="s4">
+    <div class="step">TABLE 4 / 4</div>
+    <div id="potatoes"></div>
+    <div id="bowl"><img src="img/bowl.png" alt="盆">
+      <div id="bowlIn"></div>
+      <div id="mashInBowl" class="drag"></div>
+    </div>
+    <div id="mashers"></div>
+    <div class="card" style="width:660px"><b>INSTRUCTION</b><span data-i18n="card4"></span>
+      <div class="count" id="potCount"></div></div>
+  </section>
+
+  <!-- ========== 5. 配餐完成 ========== -->
+  <section class="scene mat" id="s5">
+    <div id="doneText" data-i18n="done"></div>
+    <div id="doneSub" data-i18n="doneSub"></div>
+    <div class="btns">
+      <button id="againBtn" data-i18n="again"></button>
+      <button id="hallBtn" data-i18n="hall"></button>
+      <button id="homeBtn" class="main" data-i18n="home"></button>
+    </div>
+  </section>
+
+  <!-- 跨桌子保留的餐盘 -->
+  <div id="tray"><img class="boxbg" src="img/box.png" alt="餐盒"><div id="trayItems"></div></div>
+
+  <!-- 下一张桌子的提示图标 -->
+  <div id="next" title="下一张桌子">
+    <svg viewBox="0 0 150 150"><path d="M22 78 C 55 75, 90 77, 124 75 M 96 46 C 106 58, 116 67, 126 75 C 116 85, 105 95, 94 106" fill="none" stroke="#7c6869" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </div>
+
+  <div id="toast"></div>
+</div>
+
+<!-- 左上角：返回键 + 语言切换（与 ANXIEPPY 一样） -->
+<div id="langbar">
+  <a id="backbtn" title="返回">←</a>
+  <button id="langcycle" title="日本語 / 中文 / English"><img src="img/lang_ja.png" alt="language"></button>
+</div>
+
+<!-- 作品说明页：左边海报，右边大标题 / 小标题 / 手绘方框里的作品介绍 -->
+<div id="info">
+  <div class="inner">
+    <div class="pic"><img id="infoImg" alt=""></div>
+    <div class="txt">
+      <h2 id="infoTitle"></h2>
+      <div class="sub" id="infoSub"></div>
+      <div class="box" id="infoBox"><div class="body" id="infoBody"></div></div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

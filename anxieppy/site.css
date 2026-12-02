@@ -1,0 +1,124 @@
+/* ============ ANXIEPPY 共通样式 ============ */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  width: 100%;
+  height: 100%;
+}
+body {
+  overflow: hidden;
+  background: #ffffff; /* 默认白色；JS 会取图片左上角像素色作为整页背景 */
+}
+
+/* 说明/传单/作品等内容页：整宽显示、可向下滚动 */
+body.scroll { overflow-y: auto; overflow-x: hidden; }
+
+/* 舞台（fit 模式：整张图完整居中显示；1em = 舞台宽度的 1%） */
+#stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+body.scroll #stage {
+  position: static;
+  transform: none;
+  margin: 0 auto;
+}
+
+/* 每张图一个 panel，热区/文字覆盖层相对各自的 panel 定位 */
+.panel { position: relative; }
+.panel img.page {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* 可点击热区：鼠标变成手绘 5 円硬币；点击后有 zoom in 过渡 */
+.hot {
+  position: absolute;
+  display: block;
+  cursor: url(coin.png) 16 16, pointer;
+  cursor: -webkit-image-set(url(coin.png) 1x, url(coin@2x.png) 2x) 16 16, pointer;
+  cursor: image-set(url(coin.png) 1x, url(coin@2x.png) 2x) 16 16, pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ---------- 页面过渡动画 ----------
+   前进（点击进入）：旧页向点击处放大淡出 → 新页从略小放大进场
+   返回：旧页缩小淡出 → 新页从略大缩小进场 */
+body.nav-anim {
+  transition: transform 0.10s ease, opacity 0.10s ease;
+}
+body.nav-out-fwd  { transform: scale(1.14); opacity: 0; } /* 旧页：放大离场 */
+body.nav-out-back { transform: scale(0.88); opacity: 0; } /* 旧页：缩小离场 */
+body.nav-in-fwd   { transform: scale(0.9);  opacity: 0; } /* 新页进场前：略小 */
+body.nav-in-back  { transform: scale(1.12); opacity: 0; } /* 新页进场前：略大 */
+
+/* 打字文本的翻译覆盖层：白底盖住原图里的日文打字部分，
+   框的位置和形状与原文文字块完全一致（不会更宽或更扁），
+   译文过长时由 JS 自动缩小字号装进框内，绝不会盖到旁边的照片。
+   仅在中/英文模式下显示；日语模式显示原图。手写部分永远不覆盖、不翻译。 */
+.tr {
+  position: absolute;
+  display: none;
+  overflow: hidden;
+  background: #ffffff;
+  color: #3a3a3a;
+  font-family: "Hiragino Mincho ProN", "Yu Mincho", "Songti SC", "STSong", "Times New Roman", serif;
+  font-size: 1em;
+  line-height: 1.75;
+  text-align: justify;
+}
+.tr p + p { margin-top: 1em; }
+
+/* ---------- 左上角操作栏：返回键 + 三个语言图标（JS 注入，每页都有） ---------- */
+#langbar {
+  position: fixed;
+  left: 16px;
+  top: 16px;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#backbtn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  line-height: 1;
+  color: #a2543f;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.18);
+  text-decoration: none;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.2s ease;
+}
+#backbtn:hover { transform: scale(1.12); }
+
+/* 单个语言循环按钮：图标显示当前语言，点一下切到下一个 */
+#langbar button {
+  border: none;
+  background: none;
+  padding: 0;
+  width: 48px;
+  height: 48px;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+#langbar button img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  -webkit-user-drag: none;
+}
+#langbar button:hover { transform: scale(1.15); }

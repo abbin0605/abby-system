@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Abby 的主页</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #e8e8ea;
+  }
+
+  /* 舞台：按设计稿 1892 x 1200 固定比例，由 JS 等比缩放铺满屏幕（cover 效果），
+     图标用百分比定位，永远和背景对得上 */
+  #stage {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 1892px;
+    height: 1200px;
+    transform: translate(-50%, -50%);
+    transform-origin: center center;
+    background: url("assets/bg.jpg") center / 100% 100% no-repeat;
+  }
+
+  /* 每个作品图标 */
+  .icon {
+    position: absolute;
+    display: block;
+    cursor: pointer;
+    transition: transform 0.25s ease;
+    transform: scale(1);
+    z-index: 2;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .icon img {
+    display: block;
+    width: 100%;
+    height: auto;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+  /* 悬浮时稍微放大，移开恢复 */
+  .icon:hover {
+    transform: scale(1.12);
+    z-index: 10;
+  }
+
+  /* ===== 各图标的位置（百分比 = 设计稿像素 / 1892 或 1200）===== */
+
+  /* MENU 菜单 */
+  #menu {
+    left: 17.71%;
+    top: 6.83%;
+    width: 8.19%;
+  }
+  #menu img { transform: rotate(13deg); }
+
+  /* 21/2 2 文字（原版 logo，透明背景） */
+  #fraction {
+    left: 33.77%;
+    top: 34.58%;
+    width: 5.92%;
+  }
+
+  /* 小人 + 黄色巴士 */
+  #txt {
+    left: 56.87%;
+    top: 36.67%;
+    width: 8.88%;
+  }
+
+  /* 新宿迷宫 */
+  #maze {
+    left: 4.97%;
+    top: 49.17%;
+    width: 7.51%;
+  }
+  #maze img { transform: rotate(-6deg); }
+
+  /* 便当 */
+  #bento {
+    left: 38.74%;
+    top: 73.33%;
+    width: 11.0%;
+  }
+
+  /* superstition 木头圆盘 */
+  #superstition {
+    left: 5.81%;
+    top: 83.33%;
+    width: 5.18%;
+  }
+
+  /* 头像（中心的"我"，可点击，放大到盖住背景的放射太阳）
+     图片已裁掉透明边，避免透明区域挡住旁边小图标的鼠标事件；
+     并且压在小图标下层（z-index 更低） */
+  #head {
+    left: 12.27%;
+    top: 54.74%;
+    width: 15.77%;
+    z-index: 1;
+  }
+  /* 头像放大幅度小一点，更自然 */
+  #head:hover { transform: scale(1.06); }
+</style>
+</head>
+<body>
+
+<div id="stage">
+
+  <!-- ======= 作品图标：把 href="#" 换成对应作品的链接即可 ======= -->
+
+  <a class="icon" id="menu" href="anxieppy/index.html" title="ANXIEPPY">
+    <img src="assets/menu.png" alt="ANXIEPPY">
+  </a>
+
+  <a class="icon" id="fraction" href="#" title="21/2 2">
+    <img src="assets/fraction.png" alt="21/2 2">
+  </a>
+
+  <a class="icon" id="txt" href="#" title="txt">
+    <img src="assets/txt.png" alt="小人和巴士">
+  </a>
+
+  <a class="icon" id="maze" href="#" title="新宿迷宫">
+    <img src="assets/maze.png" alt="新宿迷宫">
+  </a>
+
+  <a class="icon" id="bento" href="bentogame/index.html" title="便当 BENTO">
+    <img src="assets/bento.png" alt="便当">
+  </a>
+
+  <a class="icon" id="superstition" href="#" title="superstition">
+    <img src="assets/superstition.png" alt="superstition">
+  </a>
+
+  <!-- 中间的头像（也是链接） -->
+  <a class="icon" id="head" href="#" title="Abby">
+    <img src="assets/head.png?v=2" alt="Abby">
+  </a>
+
+</div>
+
+<script>
+  // 让 1892x1200 的舞台始终等比铺满整个窗口（和背景 cover 一致）
+  const DESIGN_W = 1892, DESIGN_H = 1200;
+  function stageScale() {
+    return Math.max(
+      window.innerWidth / DESIGN_W,
+      window.innerHeight / DESIGN_H
+    );
+  }
+  function fitStage() {
+    document.getElementById("stage").style.transform =
+      `translate(-50%, -50%) scale(${stageScale()})`;
+  }
+  window.addEventListener("resize", fitStage);
+  fitStage();
+
+  // ===== 与 anxieppy 站点衔接的 zoom 过渡 =====
+  const stageEl = document.getElementById("stage");
+
+  // 点击 anxieppy / 便当 图标：放大进入
+  ["menu", "bento"].forEach(function (id) {
+    document.getElementById(id).addEventListener("click", function (e) {
+      e.preventDefault();
+      const href = this.getAttribute("href");
+      try { sessionStorage.setItem("anx_nav", "fwd"); } catch (err) {}
+      stageEl.style.transition = "transform 0.10s ease, opacity 0.10s ease";
+      stageEl.style.transform = `translate(-50%, -50%) scale(${stageScale() * 1.14})`;
+      stageEl.style.opacity = "0";
+      setTimeout(() => { location.href = href; }, 100);
+    });
+  });
+
+  // 从 anxieppy 返回时：缩小进场
+  (function () {
+    let dir = null;
+    try { dir = sessionStorage.getItem("anx_nav"); sessionStorage.removeItem("anx_nav"); } catch (err) {}
+    if (!dir) return;
+    const from = dir === "back" ? 1.12 : 0.9;
+    stageEl.style.transform = `translate(-50%, -50%) scale(${stageScale() * from})`;
+    stageEl.style.opacity = "0";
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      stageEl.style.transition = "transform 0.10s ease, opacity 0.10s ease";
+      fitStage();
+      stageEl.style.opacity = "1";
+      setTimeout(() => { stageEl.style.transition = ""; }, 180);
+    }));
+  })();
+
+  // 从缓存返回时清掉残留状态
+  window.addEventListener("pageshow", function (ev) {
+    if (ev.persisted) {
+      stageEl.style.transition = "";
+      stageEl.style.opacity = "1";
+      fitStage();
+    }
+  });
+</script>
+
+</body>
+</html>
