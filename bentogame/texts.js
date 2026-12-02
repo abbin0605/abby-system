@@ -163,6 +163,16 @@ window.BENTO_TEXT = {
       "zh": "配餐完成",
       "en": "Lunch is served"
     },
+    "save": {
+      "ja": "スクショ保存",
+      "zh": "保存截图",
+      "en": "Save picture"
+    },
+    "saved": {
+      "ja": "画像を保存しました",
+      "zh": "截图已保存",
+      "en": "Picture saved"
+    },
     "again": {
       "ja": "もう一度",
       "zh": "再做一份",

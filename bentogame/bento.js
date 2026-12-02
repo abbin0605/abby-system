@@ -779,6 +779,44 @@
     s4Built = false; $('potatoes').innerHTML = ''; $('mashers').innerHTML = ''; $('bowlIn').innerHTML = '';
     $('mashInBowl').innerHTML = ''; $('mashInBowl').classList.remove('on');
   }
+  /* 截图：把配餐完成的画面（不含按钮和返回键）存成一张 PNG */
+  $('saveBtn').addEventListener('click', function () {
+    var btn = this;
+    if (btn.disabled || !window.html2canvas) return;
+    btn.disabled = true;
+    window.html2canvas(stage, {
+      backgroundColor: '#ffffff', scale: 1, useCORS: true, logging: false,
+      width: 2420, height: 1668, windowWidth: 2420, windowHeight: 1668, x: 0, y: 0, scrollX: 0, scrollY: 0,
+      ignoreElements: function (el) { return el.classList && (el.classList.contains('btns') || el.id === 'toast' || el.id === 'next' || el.id === 'langbar'); },
+      onclone: function (doc) {
+        var s = doc.getElementById('stage');
+        s.style.transition = 'none'; s.style.transform = 'none';
+        s.style.left = '0'; s.style.top = '0'; s.style.position = 'absolute';
+        doc.body.style.overflow = 'visible';
+        /* 克隆出来的页面会重新播放进场动画（从透明开始），截图前先关掉 */
+        var st = doc.createElement('style');
+        st.textContent = '*,*::before,*::after{animation:none!important;transition:none!important}';
+        doc.head.appendChild(st);
+      }
+    }).then(function (canvas) {
+      var name = 'bento-' + new Date().toISOString().slice(0, 10) + '.png';
+      canvas.toBlob(function (blob) {
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url; a.download = name;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+        /* 按钮上短暂显示「已保存」，不挡住标题 */
+        var label = function (txt) {
+          var sk = btn.querySelector('svg.sketch');
+          btn.style.minWidth = btn.offsetWidth + 'px';
+          btn.textContent = txt; if (sk) btn.appendChild(sk);
+        };
+        label(TT('saved'));
+        setTimeout(function () { label(TT('save')); btn.style.minWidth = ''; btn.disabled = false; }, 1600);
+      }, 'image/png');
+    }).catch(function () { btn.disabled = false; });
+  });
   $('againBtn').addEventListener('click', function () { resetGame(); go(1, 'fwd'); });
   $('hallBtn').addEventListener('click', function () { resetGame(); go(0, 'back'); });
   $('homeBtn').addEventListener('click', function () { leave(); });
