@@ -44,6 +44,9 @@
     user-select: none;
     -webkit-user-drag: none;
   }
+  /* 轨道位置算好之前先不显示作品图标，免得一闪 */
+  #stage:not(.ready) .icon:not(#head) { visibility: hidden; }
+
   /* 悬浮时稍微放大，移开恢复 */
   .icon:hover {
     transform: scale(1.12);
@@ -163,52 +166,51 @@
   fitStage();
 
   // ===== 作品图标绕着头像沿各自的虚线轨道转（像行星绕太阳）=====
-  // 太阳（头像）中心和每条轨道的半径都是从背景图上量出来的（设计稿像素）。
+  // 太阳（头像）中心和每条虚线轨道的半径都是从背景图上量出来的（设计稿像素），
+  // 图标的中心点正好走在虚线上；每个作品一条轨道，不共用。
   // 方向和背景上的箭头一致：从下往上、逆时针。
-  // 轨道整圈都在画面里的就一直转；有一段在画面外的，走到画面边缘出去后，
-  // 隔一小会儿（GAP 秒）从同一条轨道的下方再进来。
-  // 同一条轨道上的两个图标用同样的速度，这样它们之间的距离不变，不会撞在一起。
+  // 整圈都能完整看到的轨道就一直转；会碰到画面边缘的轨道，只走图标能完整露出来的那一段：
+  // 快碰到边缘时淡出，隔一小会儿（GAP 秒）在同一条轨道的下方完整地淡入，不会只露出半个。
   const SUN = { x: 387, y: 858 };
-  const GAP = 0.6;               // 出画面后到重新进来之间的空白（秒）
-  const ORBITS = [               // id、轨道半径、速度（设计稿像素/秒，都很慢，各不相同）
-    { id: "maze",         r: 298, v: 9 },
-    { id: "superstition", r: 302, v: 9 },
-    { id: "fraction",     r: 469, v: 10.5 },
-    { id: "menu",         r: 667, v: 12 },
-    { id: "bento",        r: 637, v: 12 },   // 从 22.5 的轨道往外挪了一圈
-    { id: "txt",          r: 842, v: 13.5 },
+  const GAP = 0.1;               // 淡出后几乎马上在另一端淡入（秒）
+  const FADE = 0.25;             // 淡入/淡出用的时间（秒）
+  const ORBITS = [               // id、虚线轨道半径、起始角度（度）、速度（设计稿像素/秒，都很慢，各不相同）
+    { id: "superstition", r: 262,  a: 135,  v: 8.5 },
+    { id: "maze",         r: 320,  a: -140, v: 9.5 },
+    { id: "fraction",     r: 464,  a: -55,  v: 10.5 },
+    { id: "bento",        r: 638,  a: 12,   v: 11.5 },   // 从 22.5 的轨道往外挪了一圈
+    { id: "menu",         r: 840,  a: -35,  v: 12.5 },
+    { id: "txt",          r: 1190, a: -12,  v: 13.5 },
   ];
   const DEG = Math.PI / 180;
   const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   ORBITS.forEach(function (o) {
     o.el = document.getElementById(o.id);
-    o.w = o.el.offsetWidth; o.h = o.el.offsetHeight;
-    // 从现在摆放的位置算出起始角度
-    const cxNow = o.el.offsetLeft + o.w / 2, cyNow = o.el.offsetTop + o.h / 2;
-    o.a0 = Math.atan2(cyNow - SUN.y, cxNow - SUN.x) / DEG;
     o.t = 0; o.hover = false;
     o.el.addEventListener("mouseenter", function () { o.hover = true; });   // 鼠标放上去时停下，方便点
     o.el.addEventListener("mouseleave", function () { o.hover = false; });
   });
 
-  // 根据当前窗口能看到的范围，算出每条轨道在画面里的那一段
+  // 根据当前窗口能看到的范围，算出每条轨道上图标能完整露出来的那一段
   function computeArcs() {
     const s = stageScale();
     const vw = window.innerWidth / s, vh = window.innerHeight / s;
     const x0 = (DESIGN_W - vw) / 2, y0 = (DESIGN_H - vh) / 2;
     ORBITS.forEach(function (o) {
-      const m = Math.max(o.w, o.h) / 2 + 4;   // 图标整个出了画面才算看不见
+      o.w = o.el.offsetWidth; o.h = o.el.offsetHeight;
+      const mx = o.w / 2 * 1.12 + 6, my = o.h / 2 * 1.12 + 6;   // 含悬停放大，图标完整在画面里才算
       const N = 720, vis = [];
       for (let k = 0; k < N; k++) {
         const a = (180 - k * 0.5) * DEG;
         const x = SUN.x + o.r * Math.cos(a), y = SUN.y + o.r * Math.sin(a);
-        vis.push(x > x0 - m && x < x0 + vw + m && y > y0 - m && y < y0 + vh + m);
+        vis.push(x > x0 + mx && x < x0 + vw - mx && y > y0 + my && y < y0 + vh - my);
       }
-      if (vis.every(Boolean)) { o.full = true; return; }
-      o.full = false;
-      // 找出画面里那一段（按逆时针顺序是从 entry 到 exit）
-      let start = vis.indexOf(false);
+      o.full = vis.every(Boolean);
+      o.none = !vis.some(Boolean);
+      if (o.full || o.none) return;
+      // 找出能完整看到的最长那一段（按逆时针顺序是从 entry 到 exit）
+      const start = vis.indexOf(false);
       let best = null, run = null;
       for (let i = 1; i <= N; i++) {
         const k = (start + i) % N;
@@ -216,8 +218,8 @@
         else if (run) { if (!best || run.len > best.len) best = run; run = null; }
       }
       if (run && (!best || run.len > best.len)) best = run;
-      o.entry = 180 - best.from * 0.5;              // 角度（度），从这里进画面
-      o.exit = o.entry - (best.len + 1) * 0.5;      // 到这里完全出画面
+      o.entry = 180 - best.from * 0.5;              // 从这里淡入
+      o.exit = o.entry - (best.len - 1) * 0.5;      // 到这里淡出
     });
   }
 
@@ -226,37 +228,51 @@
     o.el.style.left = (SUN.x + o.r * Math.cos(a) - o.w / 2) + "px";
     o.el.style.top = (SUN.y + o.r * Math.sin(a) - o.h / 2) + "px";
   }
+  function speed(o) { return o.v / o.r / DEG; }   // 角速度（度/秒）
 
-  function startAngleOffset(o) {
-    // 让图标从现在的位置开始转：把起始角度换算成已走过的时间
-    const w = o.v / o.r / DEG;   // 角速度（度/秒）
-    if (o.full) return 0;
-    let a = o.a0;
+  // 让图标从起始角度开始转：把起始角度换算成已经走过的时间
+  function startTime(o) {
+    if (o.full || o.none) return 0;
+    let a = o.a;
     while (a > o.entry) a -= 360;
     while (a < o.exit) a += 360;
-    if (a > o.entry) return 0;
-    return (o.entry - a) / w;
+    return a > o.entry ? 0 : (o.entry - a) / speed(o);
   }
 
-  computeArcs();
-  ORBITS.forEach(function (o) { o.t = startAngleOffset(o); });
-  window.addEventListener("resize", computeArcs);
-
-  let last = performance.now();
-  function tick(now) {
-    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  function draw() {
     ORBITS.forEach(function (o) {
-      if (!o.hover) o.t += dt;
-      const w = o.v / o.r / DEG;
-      if (o.full) { place(o, o.a0 - w * o.t); return; }
-      const span = (o.entry - o.exit) / w;          // 走完画面里那一段要多久
+      const w = speed(o);
+      if (o.none) { o.el.style.opacity = 0; o.el.style.pointerEvents = "none"; return; }
+      if (o.full) { place(o, o.a - w * o.t); o.el.style.opacity = ""; o.el.style.pointerEvents = ""; return; }
+      const span = (o.entry - o.exit) / w;          // 走完能看到的那一段要多久
       const T = span + GAP;
       const tt = ((o.t % T) + T) % T;
-      place(o, tt < span ? o.entry - w * tt : o.entry);   // 空白时间里停在画面外的入口处
+      place(o, tt < span ? o.entry - w * tt : o.entry);
+      // 进来和出去时各用 FADE 秒淡入淡出，中间的空白时间完全隐藏
+      const op = tt >= span ? 0 : Math.min(1, tt / FADE, (span - tt) / FADE);
+      o.el.style.opacity = op;
+      o.el.style.pointerEvents = op < 0.5 ? "none" : "";
     });
+  }
+
+  let started = false, last = 0;
+  function tick(now) {
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    ORBITS.forEach(function (o) { if (!o.hover) o.t += dt; });
+    draw();
     requestAnimationFrame(tick);
   }
-  if (!reduceMotion) requestAnimationFrame(tick);
+  // 图片加载完才知道图标的高度，所以等页面加载完再开始
+  function start() {
+    if (started) return; started = true;
+    computeArcs();
+    ORBITS.forEach(function (o) { o.t = startTime(o); });
+    draw();
+    document.getElementById("stage").classList.add("ready");
+    window.addEventListener("resize", function () { computeArcs(); draw(); });
+    if (!reduceMotion) { last = performance.now(); requestAnimationFrame(tick); }
+  }
+  if (document.readyState === "complete") start(); else window.addEventListener("load", start);
 
   // ===== 与 anxieppy 站点衔接的 zoom 过渡 =====
   const stageEl = document.getElementById("stage");
