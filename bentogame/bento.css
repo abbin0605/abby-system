@@ -92,7 +92,6 @@ html[lang="zh-CN"] { --hand: "Long Cang", "Yomogi", "Kaiti SC", "STKaiti", cursi
 #tray.on { display: block; }
 #tray > img.boxbg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 #tray .ti { position: absolute; pointer-events: none; }
-#tray.hot { filter: drop-shadow(0 0 22px rgba(240, 103, 95, .55)); }
 #tray.bump { animation: bump .35s ease; }
 @keyframes bump { 0% { transform: scale(1); } 40% { transform: scale(1.06); } 100% { transform: scale(1); } }
 
@@ -137,7 +136,6 @@ html[lang="zh-CN"] { --hand: "Long Cang", "Yomogi", "Kaiti SC", "STKaiti", cursi
 .tub .peel { position: absolute; left: 150px; top: 50px; width: 150px; pointer-events: none; z-index: 3; animation: peelHint 1.4s ease-in-out infinite; transition: opacity .2s ease; }
 .tub .peel svg { display: block; width: 100%; }
 @keyframes peelHint { 0%,100% { translate: 0 0; } 50% { translate: -10px -8px; } }
-.tub.hot svg.cup { filter: drop-shadow(0 0 16px rgba(240,103,95,.7)); }
 
 /* ---------- 4. 土豆泥 ---------- */
 #bowl { position: absolute; left: 1308px; top: 408px; width: 699px; }
