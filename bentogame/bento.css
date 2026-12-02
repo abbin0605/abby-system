@@ -142,7 +142,6 @@ html[lang="zh-CN"] { --hand: "Long Cang", "Yomogi", "Kaiti SC", "STKaiti", cursi
 /* ---------- 4. 土豆泥 ---------- */
 #bowl { position: absolute; left: 1308px; top: 408px; width: 699px; }
 #bowl > img { display: block; width: 100%; }
-#bowl.hot > img { filter: drop-shadow(0 0 20px rgba(240,103,95,.6)); }
 #bowlIn { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
 #bowlIn img.p { position: absolute; transition: transform .25s ease, opacity .4s ease; }
 #mashInBowl { position: absolute; left: 175px; top: 150px; width: 350px; opacity: 0; transition: opacity .6s ease; pointer-events: none; }
